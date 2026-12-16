@@ -1,0 +1,18 @@
+[package]
+name = "agent-perms-core"
+description = "Sans-I/O permission taxonomy, canonical tool mapping, PermissionEventEntry projection, and trilean predicate evaluator."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+trilean-eval.workspace = true
+trilean-json-shape.workspace = true
+
+[lints]
+workspace = true
