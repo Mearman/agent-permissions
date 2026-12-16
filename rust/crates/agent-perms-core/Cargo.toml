@@ -9,10 +9,13 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+agent-session.workspace = true
+jsonschema.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 trilean-eval.workspace = true
 trilean-json-shape.workspace = true
+trilean-regex.workspace = true
 
 [lints]
 workspace = true

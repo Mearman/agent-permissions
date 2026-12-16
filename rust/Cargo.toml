@@ -11,10 +11,13 @@ repository = "https://github.com/ExaDev/agent-permissions"
 
 [workspace.dependencies]
 # std (an `Error` that implements `std::error::Error`) is the only default feature needed, so it is named explicitly rather than relied on. float_roundtrip is not a default feature: without it, serde_json can read a float literal one unit in the last place away from what JSON.parse gives (test/float_roundtrip.rs), which would make this Rust side disagree with the TypeScript one at exactly the kind of numeric boundary a corpus case can carry.
+agent-session = { git = "https://github.com/ExaDev/agent-session.git", rev = "879f35105a2bd2e289110d68004415c8b83aaeea", default-features = false }
+jsonschema = { version = "0.66.1", default-features = false }
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip", "raw_value"] }
 trilean-eval = { version = "3.9.0", default-features = false }
 trilean-json-shape = { version = "3.9.0", default-features = false }
+trilean-regex = { version = "2.0.21", default-features = false }
 
 [workspace.lints.rust]
 # Binding crates that need wasm-bindgen's generated FFI relax this in their own manifest, not here.
