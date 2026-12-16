@@ -1,3 +1,9 @@
+## [7.1.3](https://github.com/ExaDev/agent-permissions/compare/v7.1.2...v7.1.3) (2026-12-16)
+
+### Bug Fixes
+
+* unify canonical schema URL on raw.githubusercontent.com ([c2fcaac](https://github.com/ExaDev/agent-permissions/commit/c2fcaac4dc2534300e324dc2de274d57f97e63c4))
+
 ## [7.1.2](https://github.com/ExaDev/agent-permissions/compare/v7.1.1...v7.1.2) (2026-12-16)
 
 ### Bug Fixes
