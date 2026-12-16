@@ -10,6 +10,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "agent-perms-core"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "trilean-eval",
+ "trilean-json-shape",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -46,6 +56,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
 dependencies = [
  "serde_core",
+ "serde_derive",
 ]
 
 [[package]]
@@ -91,6 +102,52 @@ dependencies = [
  "quote",
  "unicode-ident",
 ]
+
+[[package]]
+name = "trilean-eval"
+version = "3.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5b9755ae75ddc60e4966c3484af2a286a63eef575076dbd75cfd17d3b978b0d"
+dependencies = [
+ "trilean-json-shape",
+ "trilean-regex",
+]
+
+[[package]]
+name = "trilean-json-shape"
+version = "3.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "edff39ca4315f5a53e63438d22f105b8f4a58fdf0ab5e82b30bc67a3db5e82db"
+dependencies = [
+ "serde",
+ "serde_json",
+ "trilean-json-shape-derive",
+ "trilean-json-shape-pattern",
+]
+
+[[package]]
+name = "trilean-json-shape-derive"
+version = "3.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1cd651ffb874539cf18d7ecddf9109599bf66b210d89dba1f8f50bd499761fb1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+ "trilean-json-shape-pattern",
+]
+
+[[package]]
+name = "trilean-json-shape-pattern"
+version = "3.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "866958740b4dabf6b037b39da3a449fcdb131bb1c29932e09b8aeda0c54ea156"
+
+[[package]]
+name = "trilean-regex"
+version = "2.0.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8717e269497a19d2a75db3f6ce18d97c365c7e31f4902dcf9ae761df2c21a8d2"
 
 [[package]]
 name = "unicode-ident"
