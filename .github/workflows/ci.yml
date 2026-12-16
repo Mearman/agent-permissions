@@ -102,21 +102,21 @@ jobs:
         run: |
           npx --yes publint --strict dist/npm/agent-perms
           npx --yes @arethetypeswrong/cli --pack dist/npm/agent-perms --profile esm-only
-          node --input-type=module -e '
-            import assert from "node:assert/strict";
-            import { readFileSync } from "node:fs";
-            import { canonicalSchemaUrl, validate, evaluate, explain, compile, convert, replayAgentSession, ConvertError, UnsupportedCapabilityError } from "./dist/npm/agent-perms/dist/index.js";
-            const schema = JSON.parse(readFileSync("./dist/npm/agent-perms/agent-permissions.schema.json", "utf8"));
-            assert.equal(schema.$id, canonicalSchemaUrl());
-            const policy = { defaultMode: "standard", rules: [{ tool: "Bash", pattern: "rm:*", tier: "deny" }] };
-            assert.equal(validate(policy).valid, true);
-            assert.equal(evaluate(policy, "Bash", "rm -rf /tmp/x"), "deny");
-            assert.equal(explain(policy, "Bash", "rm -rf /tmp/x").decision, "deny");
-            const compiled = compile(policy);
-            assert.equal(compiled.evaluate("Bash", "rm -rf /"), "deny");
-            assert.throws(() => convert("canonical", "claude-code", { rules: [{ notTool: "Bash" }] }), ConvertError);
-            assert.throws(() => convert("canonical", "omp", { rules: [{ tool: "Write", pattern: "./x", tier: "deny" }] }), UnsupportedCapabilityError);
-          '
+          node --input-type=module <<'EOF'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          import { canonicalSchemaUrl, validate, evaluate, explain, compile, convert, ConvertError, UnsupportedCapabilityError } from "./dist/npm/agent-perms/dist/index.js";
+          const schema = JSON.parse(readFileSync("./dist/npm/agent-perms/agent-permissions.schema.json", "utf8"));
+          assert.equal(schema.$id, canonicalSchemaUrl());
+          const policy = { defaultMode: "standard", rules: [{ tool: "Bash", pattern: "rm:*", tier: "deny" }] };
+          assert.equal(validate(policy).valid, true);
+          assert.equal(evaluate(policy, "Bash", "rm -rf /tmp/x"), "deny");
+          assert.equal(explain(policy, "Bash", "rm -rf /tmp/x").decision, "deny");
+          const compiled = compile(policy);
+          assert.equal(compiled.evaluate("Bash", "rm -rf /"), "deny");
+          assert.throws(() => convert("canonical", "claude-code", { rules: [{ notTool: "Bash" }] }), ConvertError);
+          assert.throws(() => convert("canonical", "omp", { rules: [{ tool: "Write", pattern: "./x", tier: "deny" }] }), UnsupportedCapabilityError);
+          EOF
 
   cargo-deny:
     name: cargo-deny
