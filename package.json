@@ -1,6 +1,6 @@
 {
   "name": "agent-perms",
-  "version": "7.1.3",
+  "version": "7.2.0",
   "description": "Cross-agent permission policy specification for AI coding agents",
   "type": "module",
   "main": "./dist/schema.cjs",

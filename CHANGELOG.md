@@ -1,3 +1,9 @@
+## [7.2.0](https://github.com/ExaDev/agent-permissions/compare/v7.1.3...v7.2.0) (2026-12-16)
+
+### Features
+
+* **rust:** add agent-perms-core taxonomy scaffold and trilean 3.9 integration ([9f211ef](https://github.com/ExaDev/agent-permissions/commit/9f211ef00275fcbaa6ae34fbabecf624e89d8760))
+
 ## [7.1.3](https://github.com/ExaDev/agent-permissions/compare/v7.1.2...v7.1.3) (2026-12-16)
 
 ### Bug Fixes
