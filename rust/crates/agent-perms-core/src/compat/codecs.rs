@@ -640,9 +640,12 @@ pub fn opencode_decode(native: &Value) -> Result<AgentPermissionPolicy, CodecErr
     let mut rules = Vec::new();
     let mut additional_directories = Vec::new();
 
-    for (oc_tool, rule_val) in obj {
-        let string_only = OC_STRING_ONLY_TOOLS.contains(&oc_tool.as_str());
-        let is_unmapped = OC_UNMAPPED_TOOLS.contains(&oc_tool.as_str());
+    for &oc_tool in OPENCODE_NATIVE_KEYS {
+        let Some(rule_val) = obj.get(oc_tool) else {
+            continue;
+        };
+        let string_only = OC_STRING_ONLY_TOOLS.contains(&oc_tool);
+        let is_unmapped = OC_UNMAPPED_TOOLS.contains(&oc_tool);
 
         if let Some(action_str) = rule_val.as_str() {
             let tier = parse_oc_tier(action_str, &format!("opencode.{oc_tool}"))?;
@@ -731,7 +734,7 @@ pub fn opencode_encode(canonical: &AgentPermissionPolicy) -> Result<Value, Codec
         return Ok(Value::Object(fallback));
     }
 
-    let mut by_tool: BTreeMap<String, OrderedMap<RuleTier>> = BTreeMap::new();
+    let mut by_tool: OrderedMap<OrderedMap<RuleTier>> = OrderedMap::new();
     let mut unsupported = Vec::new();
 
     for rule in all_rules {
@@ -753,12 +756,18 @@ pub fn opencode_encode(canonical: &AgentPermissionPolicy) -> Result<Value, Codec
             None => "*".to_owned(),
         };
 
-        let patterns = by_tool.entry(oc_tool.to_owned()).or_default();
-        let winner = match patterns.get(&pattern) {
-            Some(&existing) if oc_strictness(rule.tier) <= oc_strictness(existing) => existing,
-            _ => rule.tier,
-        };
-        patterns.insert(pattern, winner);
+        let winner = by_tool
+            .get(oc_tool)
+            .and_then(|patterns| patterns.get(&pattern).copied())
+            .filter(|&existing| oc_strictness(rule.tier) <= oc_strictness(existing))
+            .unwrap_or(rule.tier);
+        if let Some(patterns) = by_tool.get_mut(oc_tool) {
+            patterns.insert(pattern, winner);
+        } else {
+            let mut patterns = OrderedMap::new();
+            patterns.insert(pattern, winner);
+            by_tool.insert(oc_tool.to_owned(), patterns);
+        }
     }
 
     if !unsupported.is_empty() {
@@ -766,21 +775,21 @@ pub fn opencode_encode(canonical: &AgentPermissionPolicy) -> Result<Value, Codec
     }
 
     let mut out = Map::new();
-    for (tool, patterns) in by_tool {
+    for (tool, patterns) in &by_tool {
         if patterns.len() == 1
             && let Some(&tier) = patterns.get("*")
         {
-            out.insert(tool, Value::String(tier_str(tier).to_owned()));
-        } else if OC_STRING_ONLY_TOOLS.contains(&tool.as_str()) {
+            out.insert(tool.to_owned(), Value::String(tier_str(tier).to_owned()));
+        } else if OC_STRING_ONLY_TOOLS.contains(&tool) {
             return Err(CodecError::SchemaValidation(format!(
                 "opencode.{tool}: expected string permission tier, got pattern object"
             )));
         } else {
             let mut pat_obj = Map::new();
-            for (pat, &tier) in &patterns {
+            for (pat, &tier) in patterns {
                 pat_obj.insert(pat.to_owned(), Value::String(tier_str(tier).to_owned()));
             }
-            out.insert(tool, Value::Object(pat_obj));
+            out.insert(tool.to_owned(), Value::Object(pat_obj));
         }
     }
 
@@ -2563,22 +2572,25 @@ pub fn omp_decode(native: &Value) -> Result<AgentPermissionPolicy, CodecError> {
         .and_then(Value::as_array)
     {
         for (idx, raw) in pats.iter().enumerate() {
-            let entry = require_object(raw, &format!("omp.bash.patterns[{idx}]"))?;
-            let Some(match_raw) = opt_string(entry, "match", &format!("omp.bash.patterns[{idx}]"))?
+            let entry = require_object(raw, &format!("omp.bash.patterns[{idx}]"))
+                .map_err(|e| CodecError::SchemaValidation(e.to_string()))?;
+            let Some(match_raw) = opt_string(entry, "match", &format!("omp.bash.patterns[{idx}]"))
+                .map_err(|e| CodecError::SchemaValidation(e.to_string()))?
             else {
-                return Err(CodecError::InvalidNativeInput(format!(
+                return Err(CodecError::SchemaValidation(format!(
                     "omp.bash.patterns[{idx}].match: expected string"
                 )));
             };
-            let Some(app_raw) =
-                opt_string(entry, "approval", &format!("omp.bash.patterns[{idx}]"))?
+            let Some(app_raw) = opt_string(entry, "approval", &format!("omp.bash.patterns[{idx}]"))
+                .map_err(|e| CodecError::SchemaValidation(e.to_string()))?
             else {
-                return Err(CodecError::InvalidNativeInput(format!(
+                return Err(CodecError::SchemaValidation(format!(
                     "omp.bash.patterns[{idx}].approval: expected allow|prompt|deny"
                 )));
             };
             let approval =
-                parse_omp_approval(&app_raw, &format!("omp.bash.patterns[{idx}].approval"))?;
+                parse_omp_approval(&app_raw, &format!("omp.bash.patterns[{idx}].approval"))
+                    .map_err(|e| CodecError::SchemaValidation(e.to_string()))?;
             let normalised = normalise_omp_text(&match_raw);
             if normalised.is_empty() {
                 return Err(CodecError::InvalidNativeInput(format!(

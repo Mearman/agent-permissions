@@ -1,0 +1,22 @@
+[package]
+name = "agent-perms-mcp"
+description = "Stdio JSON-RPC 2.0 MCP permission-prompt server and background sync daemon for agent-permissions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+agent-perms-core.workspace = true
+agent-perms-fs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "agent-perms-mcp"
+path = "src/main.rs"
+
+[lints]
+workspace = true

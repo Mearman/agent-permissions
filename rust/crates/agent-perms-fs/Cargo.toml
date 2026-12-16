@@ -1,0 +1,19 @@
+[package]
+name = "agent-perms-fs"
+description = "Filesystem config codecs, atomic writes, layered policy loader, watcher, and multi-agent sync for agent-permissions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+agent-perms-core.workspace = true
+saphyr-parser.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

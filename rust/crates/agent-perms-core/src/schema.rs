@@ -42,6 +42,12 @@ impl<V> OrderedMap<V> {
         self.0.iter().find(|(k, _)| k == key).map(|(_, v)| v)
     }
 
+    /// Returns a mutable reference to the value associated with `key`, if present.
+    #[must_use]
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut V> {
+        self.0.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v)
+    }
+
     /// Inserts `key` and `value`, updating the existing slot in place on duplicate keys.
     pub fn insert(&mut self, key: String, value: V) -> Option<V> {
         if let Some((_, slot)) = self.0.iter_mut().find(|(k, _)| k == &key) {
@@ -364,15 +370,15 @@ pub struct PermissionTiers {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RoleTiers {
-    /// Allowed rule strings for holders of the role.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub allow: Option<Vec<String>>,
     /// Denied rule strings for holders of the role.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deny: Option<Vec<String>>,
     /// Prompting rule strings for holders of the role.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ask: Option<Vec<String>>,
+    /// Allowed rule strings for holders of the role.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow: Option<Vec<String>>,
 }
 
 /// Named profile definition with optional `extends` inheritance.
@@ -524,12 +530,12 @@ pub struct AgentPermissionPolicy {
     /// Selected named profile from `profiles`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_profile: Option<String>,
-    /// Tool permission tier lists.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub permissions: Option<PermissionTiers>,
     /// Unified deny-first rule list.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rules: Option<Vec<Rule>>,
+    /// Tool permission tier lists.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permissions: Option<PermissionTiers>,
     /// Role-scoped permission tier lists.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub roles: Option<OrderedMap<RoleTiers>>,
@@ -619,11 +625,21 @@ pub fn validate_policy(value: &Value) -> PolicyValidation {
         .iter_errors(value)
         .map(|err| {
             let ptr = err.instance_path().to_string();
-            let path = if ptr.is_empty() {
+            let mut path = if ptr.is_empty() {
                 "(root)".to_owned()
             } else {
                 ptr.trim_start_matches('/').replace('/', ".")
             };
+            if let jsonschema::error::ValidationErrorKind::Required { property } = err.kind()
+                && let Some(prop) = property.as_str()
+            {
+                if path == "(root)" {
+                    path = prop.to_owned();
+                } else {
+                    path.push('.');
+                    path.push_str(prop);
+                }
+            }
             ValidationError {
                 path,
                 message: err.to_string(),

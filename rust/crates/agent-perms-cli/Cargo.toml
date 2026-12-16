@@ -1,0 +1,23 @@
+[package]
+name = "agent-perms-cli"
+description = "Unified CLI frontend for agent-permissions (convert, validate, check, replay, suggest, confine, sync, mcp)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+agent-perms-core.workspace = true
+agent-perms-fs.workspace = true
+agent-perms-mcp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "agent-perms"
+path = "src/main.rs"
+
+[lints]
+workspace = true
