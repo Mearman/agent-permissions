@@ -1,3 +1,19 @@
+## [7.1.2](https://github.com/ExaDev/agent-permissions/compare/v7.1.1...v7.1.2) (2026-12-16)
+
+### Bug Fixes
+
+* **deps:** raise cross-spawn above the Windows injection advisories ([bccf313](https://github.com/ExaDev/agent-permissions/commit/bccf313384c2ef4b1fc4c60564b65af5f9df1609))
+
+### Build
+
+* **deps:** bump rust-toolchain from 1.100.0 to 1.100.1 in /rust ([515e48a](https://github.com/ExaDev/agent-permissions/commit/515e48a36d06bafa4023cdd71812104523ded36e))
+* **deps:** bump trilean from 1.7.0 to 1.13.0 ([c84d990](https://github.com/ExaDev/agent-permissions/commit/c84d990dde4e9f1e09224e972ceb14efcfff4edb))
+
+### CI
+
+* **deps:** bump taiki-e/install-action from 2.90.4 to 2.90.5 ([8ba0326](https://github.com/ExaDev/agent-permissions/commit/8ba032605bb98e3826917de1072147b5af81181f))
+* **deps:** bump taiki-e/install-action from 2.90.5 to 2.90.8 ([6ec260a](https://github.com/ExaDev/agent-permissions/commit/6ec260a2e86496acaacdb3f9267ec9dda083aac2))
+
 ## [7.1.1](https://github.com/ExaDev/agent-permissions/compare/v7.1.0...v7.1.1) (2026-11-14)
 
 ### Bug Fixes
