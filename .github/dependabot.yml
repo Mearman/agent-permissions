@@ -1,48 +1,8 @@
 version: 2
 
 updates:
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
-    rebase-strategy: auto
-    reviewers:
-      - "Mearman"
-    assignees:
-      - "Mearman"
-    labels:
-      - dependencies
-    commit-message:
-      prefix: build(deps)
-    cooldown:
-      default-days: 7
-    ignore:
-      # semantic-release's release-notes-generator renders through conventional-changelog-writer 8, and preset 10 needs writer 9, so a preset 10 install makes every release fail at generateNotes. Drop this once semantic-release ships on writer 9.
-      - dependency-name: conventional-changelog-conventionalcommits
-        update-types:
-          - version-update:semver-major
-    groups:
-      dev-dependencies:
-        dependency-type: development
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-      production-dependencies:
-        dependency-type: production
-        patterns:
-          - "*"
-        update-types:
-          - patch
-
   - package-ecosystem: github-actions
-    # Dependabot's file fetcher only looks for action.yml/action.yaml inside a configured directory itself, it does not walk into subdirectories of "/" looking for composite actions -- the pins inside .github/actions/setup/action.yml (pnpm/action-setup, actions/setup-node, actions/cache) need their own directory entry or Dependabot never proposes a bump for them at all, regardless of what merges GITHUB_TOKEN can perform.
-    directories:
-      - /
-      - /.github/actions/*
+    directory: /
     schedule:
       interval: weekly
       day: monday
@@ -58,7 +18,6 @@ updates:
     cooldown:
       default-days: 7
 
-  # The Rust workspace's lock file and its toolchain pin, with the same release-age cooldown the npm entry uses. The cargo-deny version the workflows install is outside both ecosystems, and scripts/check-tool-pins.py checks it against the same cooldown on a schedule.
   - package-ecosystem: cargo
     directory: /rust
     schedule:

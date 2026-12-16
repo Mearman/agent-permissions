@@ -414,6 +414,7 @@ pub fn evaluate_when_predicate(predicate: &Value, context: &Value) -> Result<Tru
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 

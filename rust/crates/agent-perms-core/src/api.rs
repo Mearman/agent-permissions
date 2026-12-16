@@ -529,6 +529,43 @@ pub fn suggest_agent_session(
     Ok(suggest_rules(&calls, &policy, options.min_count))
 }
 
+/// Parses a JSON-encoded canonical [`AgentSession`] value and replays it against a policy JSON
+/// value.
+///
+/// # Errors
+///
+/// Returns [`ApiError::AgentSession`] if `session_json` fails canonical validation, or
+/// [`ApiError::Validation`] if `policy_json` is invalid.
+pub fn replay_agent_session_json(
+    policy_json: &Value,
+    session_json: &Value,
+) -> Result<ReplayReport, ApiError> {
+    let raw = serde_json::to_string(session_json)
+        .map_err(|err| ApiError::AgentSession(err.to_string()))?;
+    let parsed = PortableEngine::new()
+        .parse_session(&raw)
+        .map_err(|err| ApiError::AgentSession(err.to_string()))?;
+    replay_agent_session(policy_json, &parsed)
+}
+
+/// Parses a JSON-encoded canonical [`AgentSession`] value and suggests `allow` rules.
+///
+/// # Errors
+///
+/// Returns [`ApiError::AgentSession`] if `session_json` fails canonical validation, or
+/// [`ApiError::Validation`] if `options.policy` is invalid.
+pub fn suggest_agent_session_json(
+    session_json: &Value,
+    options: &SuggestOptions,
+) -> Result<Vec<Suggestion>, ApiError> {
+    let raw = serde_json::to_string(session_json)
+        .map_err(|err| ApiError::AgentSession(err.to_string()))?;
+    let parsed = PortableEngine::new()
+        .parse_session(&raw)
+        .map_err(|err| ApiError::AgentSession(err.to_string()))?;
+    suggest_agent_session(&parsed, options)
+}
+
 /// Validates and flattens a canonical policy JSON value into an evaluator [`PermissionPolicy`].
 ///
 /// # Errors

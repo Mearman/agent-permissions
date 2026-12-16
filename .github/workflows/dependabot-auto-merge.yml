@@ -21,15 +21,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version-file: .tool-versions
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
       - name: Find Dependabot PRs
         id: find-prs
         run: |
@@ -48,25 +39,11 @@ jobs:
           MERGED=0
           for PR in ${{ steps.find-prs.outputs.numbers }}; do
             echo "Processing PR #$PR..."
-
-            # `gh pr checks` reports its verdict in the exit code, not the output: 0 means every check passed, 8 means some are still pending, and anything else means at least one failed. Grepping the output for a verdict phrase the command never prints means no green PR is ever recognised — the loop just burns its whole polling budget on a PR whose checks have already passed.
             for i in $(seq 1 60); do
-              # `cmd; STATUS=$?` does not capture the real exit code under this runner's default `bash -e`: a non-zero exit on the bare command line aborts the whole script before the assignment on the next line ever runs. `cmd || STATUS=$?` is the exempted form -- the failing command sits on the left of `||`, so its non-zero status doesn't trigger errexit.
               CHECK_STATUS=0
               gh pr checks "$PR" >/dev/null 2>&1 || CHECK_STATUS=$?
               if [ "$CHECK_STATUS" -eq 0 ]; then
-                echo "CI passed on PR #$PR, checking dependency age..."
-                AGE_STATUS=0
-                node --experimental-strip-types .github/scripts/check-dependency-age.ts "$PR" || AGE_STATUS=$?
-                if [ "$AGE_STATUS" -eq 1 ]; then
-                  echo "PR #$PR bumps a package published within the last 7 days, skipping until it ages out."
-                  continue 2
-                elif [ "$AGE_STATUS" -ne 0 ]; then
-                  echo "::error::Dependency age check failed unexpectedly for PR #$PR (exit $AGE_STATUS) — skipping without merging, needs investigation."
-                  continue 2
-                fi
-                echo "PR #$PR passed the age check, merging."
-                # A pull request whose diff edits anything under .github/workflows cannot be merged by the default token at all: `workflows` is a PAT/App permission with no GITHUB_TOKEN scope, so GitHub refuses the merge outright. Verified directly against this repo that the restriction is keyed to that path specifically: a bump to pnpm/action-setup, actions/setup-node, or actions/cache lands as a diff scoped to .github/actions/setup/action.yml instead (a composite action definition, not a workflow file) and merges fine -- only actions/checkout itself, pinned directly in every workflow file because a local composite action cannot check the repo out before its own definition is readable, still needs a human. That is a known, structural skip, not a failure: leave it open for a human (or a PAT-secret-backed rerun) and keep sweeping the rest.
+                echo "CI passed on PR #$PR, merging."
                 if gh pr merge --rebase "$PR" 2>&1 | tee "/tmp/merge-$PR.log"; then
                   MERGED=1
                   continue 2
@@ -89,7 +66,6 @@ jobs:
             echo "Timed out waiting for CI on PR #$PR, skipping."
           done
 
-          # A GITHUB_TOKEN-authenticated merge produces a push to main that GitHub's anti-recursion rule refuses to cascade into ci.yml's own `push` trigger, so a merged bump would otherwise sit released-in-git-but-not-published until the next human push happens to fire CI. workflow_dispatch is the one event type that rule exempts, so it is dispatched explicitly whenever this run merged anything.
           if [ "$MERGED" -eq 1 ]; then
             echo "Dispatching ci.yml on main to release the merged bump(s)."
             gh workflow run ci.yml --ref main

@@ -241,21 +241,25 @@ See [`spec/examples/full.json`](spec/examples/full.json).
 ## Development
 
 ```bash
-pnpm install          # Install dependencies
-pnpm test             # Run tests
-pnpm build            # Build ESM + CJS + types + JSON Schema
+cargo build --manifest-path rust/Cargo.toml                                     # Build Rust crates & CLI/MCP binaries
+cargo test --manifest-path rust/Cargo.toml --workspace --all-features           # Run all unit, replay & 1,491 conformance tests
+cargo run --manifest-path rust/Cargo.toml -p xtask -- npm build                  # Build isomorphic WASM npm package at dist/npm/agent-perms/
 ```
 
 ### Schema source of truth
 
-The Zod schema in `src/schema.ts` is the single source of truth. The compiled JSON Schema (`agent-permissions.schema.json`) is generated via `z.toJSONSchema()`. Never edit it by hand.
+The canonical policy types and Draft-07 schema validation in `rust/crates/agent-perms-core/src/schema.rs` are authoritative. Regenerate or verify the committed JSON Schema (`agent-permissions.schema.json`) with:
+
+```bash
+cargo run --manifest-path rust/Cargo.toml -p xtask -- schema --check
+```
 
 ### Adding a new agent codec
 
-1. Define the agent's native schema in `src/compat/codecs.ts`
-2. Implement `z.codec(nativeSchema, AgentPermissionPolicy, { decode, encode })`
-3. Add round-trip tests in `src/test/compat.test.ts`
-4. Register in the `CODECS` export
+1. Add the `AgentId` variant and bidirectional `decode`/`encode` functions in `rust/crates/agent-perms-core/src/compat/codecs.rs`
+2. Wire filesystem config paths and formatting in `rust/crates/agent-perms-fs/src/agent_files.rs`
+3. Export the codec via `rust/bindings/agent-perms-wasm/src/core_api.rs` and `lib.rs`
+4. Add round-trip conformance cases under `conformance/codec/` and re-run `cargo test --workspace --all-features`
 
 ## References
 

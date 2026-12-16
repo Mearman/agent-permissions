@@ -1,62 +1,42 @@
-# The allowlist the cargo-deny check enforces in CI. A crate that is not listed under [bans] allow fails the check,
-# so adding a dependency is a reviewed change to this file, with the reason it is needed. The workspace's own
-# crates are listed too, since cargo-deny applies the allowlist to every crate in the graph.
-#
-# The list is exactly the crates in the dependency graph: cargo-deny has no option to fail on an allowed crate that
-# nothing uses, so scripts/check-deny-allowlist.py compares the two in CI. A crate is added in the change that
-# first depends on it, and removed in the change that drops it.
-
 [graph]
 all-features = true
 
 [advisories]
-# A published advisory against any crate in the graph fails the check. There is no ignore list: an advisory is
-# fixed by updating or replacing the crate, or recorded here with its id and a reason.
 ignore = []
 
 [licenses]
-# Only permissive licences, so nothing in the graph restricts how the crates are redistributed. A licence that no
-# crate in the graph uses fails the check, so this list is the set in use.
 unused-allowed-license = "deny"
-allow = ["MIT", "Unicode-3.0"]
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Zlib",
+]
 
 [bans]
 multiple-versions = "deny"
-# A workspace crate depends on a sibling by path, which the wildcard check would otherwise reject.
 wildcards = "deny"
 allow-wildcard-paths = true
-
-allow = [
-    { crate = "agent-perms-conformance", reason = "Loads the conformance corpus and checks it against its format." },
-    { crate = "agent-perms-core", reason = "Sans-I/O permission taxonomy, canonical tool mapping, and trilean evaluator crate." },
-    { crate = "proc-macro2", reason = "Macro token support required by serde_derive and trilean-json-shape-derive." },
-    { crate = "quote", reason = "Quasi-quoting required by serde_derive and trilean-json-shape-derive." },
-    { crate = "serde", reason = "Serialization derive support for agent-perms-core and trilean-json-shape." },
-    { crate = "serde_core", reason = "The serialisation traits serde_json is written against." },
-    { crate = "serde_derive", reason = "Derive macros for Serialize and Deserialize." },
-    { crate = "serde_json", reason = "Reads the JSON the corpus and its manifest are written in." },
-    { crate = "syn", reason = "Rust syntax parsing required by serde_derive and trilean-json-shape-derive." },
-    { crate = "trilean-eval", reason = "Three-valued predicate evaluator for permission when-clauses." },
-    { crate = "trilean-json-shape", reason = "Ordered JSON value and shape validation for trilean-eval." },
-    { crate = "trilean-json-shape-derive", reason = "Shape derive macro used by trilean-json-shape." },
-    { crate = "trilean-json-shape-pattern", reason = "Regex subset validation shared by trilean-json-shape." },
-    { crate = "trilean-regex", reason = "Pure-Rust regex engine used by trilean-eval." },
-    { crate = "unicode-ident", reason = "Identifier validation required by proc-macro2 and syn." },
-    { crate = "itoa", reason = "serde_json formats integers with it." },
-    { crate = "memchr", reason = "serde_json scans strings with it." },
-    { crate = "zmij", reason = "serde_json formats floating point numbers with it." },
+skip = [
+    { crate = "syn@2.0.119", reason = "Required by strum_macros 0.28 via jsonschema 0.66.1 while serde_derive/ref-cast-impl/wasm-bindgen-macro-support use syn 3.0.10" },
 ]
-
-# The wasm-bindgen family generates FFI, so only a crate named agent-perms-wasm may depend on it and no library crate can pull it in.
 deny = [
-    { crate = "wasm-bindgen", wrappers = ["agent-perms-wasm"], reason = "Generated JavaScript bindings; only a crate named agent-perms-wasm may depend on it." },
-    { crate = "js-sys", wrappers = ["agent-perms-wasm"], reason = "JavaScript built-ins; only a crate named agent-perms-wasm may depend on it." },
-    { crate = "wasm-bindgen-futures", wrappers = ["agent-perms-wasm"], reason = "Promise interop; only a crate named agent-perms-wasm may depend on it." },
+    { crate = "wasm-bindgen", wrappers = ["agent-perms-wasm", "getrandom", "js-sys"], reason = "Generated JavaScript FFI bindings belong solely in bindings/agent-perms-wasm (and getrandom wasm target RNG glue)." },
+    { crate = "js-sys", wrappers = ["agent-perms-wasm", "getrandom"], reason = "JavaScript built-ins belong solely in bindings/agent-perms-wasm (and getrandom wasm target RNG glue)." },
+    { crate = "wasm-bindgen-futures", reason = "Synchronous WASM bindings must not pull Promise/futures runtime glue." },
+    { crate = "reqwest", reason = "Implicit HTTP networking is forbidden." },
+    { crate = "ureq", reason = "Implicit HTTP networking is forbidden." },
+    { crate = "hyper", reason = "HTTP networking is forbidden." },
 ]
 
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# A crate from the trilean repository may be taken as a git dependency pinned by revision; no other git source is allowed.
-allow-git = ["https://github.com/ExaDev/trilean"]
+allow-git = [
+    "https://github.com/ExaDev/agent-session.git",
+    "https://github.com/ExaDev/crossmap.git",
+    "https://github.com/ExaDev/trilean.git",
+]

@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+#![allow(missing_docs, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use agent_perms_core::api::{
     SuggestOptions, replay_agent_session, replay_native_session, suggest_agent_session,

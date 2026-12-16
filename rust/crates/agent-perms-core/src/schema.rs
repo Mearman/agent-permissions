@@ -141,6 +141,113 @@ impl<'de, V: Deserialize<'de>> Deserialize<'de> for OrderedMap<V> {
 /// Committed Draft-07 JSON Schema document embedded at compile time for offline validation.
 pub const COMMITTED_SCHEMA_JSON: &str = include_str!("../../../../agent-permissions.schema.json");
 
+const REQUIRED_SCHEMA_MODES: [&str; 10] = [
+    "standard",
+    "autonomous",
+    "restricted",
+    "readonly",
+    "plan",
+    "dontAsk",
+    "acceptEdits",
+    "bypassPermissions",
+    "default",
+    "auto",
+];
+
+const REQUIRED_SCHEMA_PROPERTIES: [&str; 16] = [
+    "$schema",
+    "activeProfile",
+    "ceiling",
+    "defaultMode",
+    "delegation",
+    "env",
+    "network",
+    "permissions",
+    "profiles",
+    "roles",
+    "rules",
+    "sandbox",
+    "sync",
+    "up",
+    "with",
+    "without",
+];
+
+/// Validates all Draft-07 and policy invariants on [`COMMITTED_SCHEMA_JSON`] and formats the
+/// canonical schema text with 2-space indentation and a trailing newline.
+///
+/// # Errors
+///
+/// Returns an error if the schema JSON fails to parse, fails Draft-07 compilation, uses a non-canonical
+/// `$id` or `$schema`, omits `additionalProperties: false`, or misses required modes or top-level
+/// property definitions.
+pub fn json_schema_text() -> Result<String, String> {
+    let val: Value = serde_json::from_str(COMMITTED_SCHEMA_JSON)
+        .map_err(|err| format!("failed parsing schema JSON: {err}"))?;
+    let obj = val
+        .as_object()
+        .ok_or_else(|| "root schema must be a JSON object".to_owned())?;
+
+    let actual_id = obj.get("$id").and_then(Value::as_str);
+    if actual_id != Some(crate::CANONICAL_SCHEMA_URL) {
+        return Err(format!(
+            "unexpected schema $id: {actual_id:?} (expected {})",
+            crate::CANONICAL_SCHEMA_URL
+        ));
+    }
+
+    let actual_meta = obj.get("$schema").and_then(Value::as_str);
+    if actual_meta != Some(crate::EXPECTED_META_SCHEMA) {
+        return Err(format!(
+            "unexpected schema $schema: {actual_meta:?} (expected {})",
+            crate::EXPECTED_META_SCHEMA
+        ));
+    }
+
+    if obj.get("type").and_then(Value::as_str) != Some("object") {
+        return Err("root schema `type` must be \"object\"".to_owned());
+    }
+    if obj.get("additionalProperties") != Some(&Value::Bool(false)) {
+        return Err("root schema `additionalProperties` must be false".to_owned());
+    }
+
+    jsonschema::draft7::new(&val)
+        .map_err(|err| format!("failed Draft-07 schema compilation: {err}"))?;
+
+    let props = obj
+        .get("properties")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "root schema missing `properties` object".to_owned())?;
+    for key in REQUIRED_SCHEMA_PROPERTIES {
+        if !props.contains_key(key) {
+            return Err(format!("schema properties missing required key `{key}`"));
+        }
+    }
+
+    let mode_enum = props
+        .get("defaultMode")
+        .and_then(Value::as_object)
+        .and_then(|dm| dm.get("enum"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| "schema properties.defaultMode missing `enum` array".to_owned())?;
+    let mut seen_modes = Vec::with_capacity(mode_enum.len());
+    for item in mode_enum {
+        let mode = serde_json::from_value::<PermissionMode>(item.clone())
+            .map_err(|err| format!("invalid mode in properties.defaultMode.enum: {err}"))?;
+        seen_modes.push(mode.as_str());
+    }
+    for req in REQUIRED_SCHEMA_MODES {
+        if !seen_modes.contains(&req) {
+            return Err(format!("defaultMode.enum missing required mode `{req}`"));
+        }
+    }
+
+    let mut rendered = serde_json::to_string_pretty(&val)
+        .map_err(|err| format!("failed formatting schema JSON: {err}"))?;
+    rendered.push('\n');
+    Ok(rendered)
+}
+
 static POLICY_VALIDATOR: OnceLock<Result<Validator, String>> = OnceLock::new();
 
 fn policy_validator() -> Result<&'static Validator, String> {

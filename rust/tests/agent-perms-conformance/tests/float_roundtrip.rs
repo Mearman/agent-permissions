@@ -4,6 +4,8 @@
 //! bits 0x4340000000000001), which would make this side disagree with the TypeScript runner at
 //! exactly the kind of numeric boundary a corpus case can carry.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 #[test]
 fn reads_a_boundary_float_literal_exactly() {
     let value: serde_json::Value = serde_json::from_str("9007199254740993.0").unwrap();
