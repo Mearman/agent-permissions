@@ -848,7 +848,7 @@
         "$DIR0/.claude/settings.json": "{\"permissions\":{\"deny\":[\"Bash(rm:*)\"]}}"
       },
       "expectFiles": {
-        "$DIR0/.agents/permissions.json": "{\n  \"$schema\": \"https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Bash\",\n      \"pattern\": \"rm:*\",\n      \"tier\": \"deny\"\n    }\n  ]\n}\n",
+        "$DIR0/.agents/permissions.json": "{\n  \"$schema\": \"https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Bash\",\n      \"pattern\": \"rm:*\",\n      \"tier\": \"deny\"\n    }\n  ]\n}\n",
         "$DIR0/.claude/settings.json": "{\"permissions\":{\"deny\":[\"Bash(rm:*)\"],\"allow\":[],\"ask\":[]}}"
       }
     }

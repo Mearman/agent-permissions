@@ -473,7 +473,7 @@ interface WriteTarget {
 export const SYNC_OWNED_KEYS: readonly string[] = CANONICAL_OWNED_KEYS;
 
 const SCHEMA_URL =
-  "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json";
+  "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json";
 
 /** The rules of a policy as a sorted list of their JSON, so two policies compare by content. */
 function ruleKeys(rules: readonly Rule[]): string[] {

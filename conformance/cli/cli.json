@@ -23,7 +23,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Bash",
@@ -147,7 +147,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Read",
@@ -181,7 +181,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Read",
@@ -216,7 +216,7 @@
         "exit": 0
       },
       "expectFiles": {
-        "$DIR0/output.json": "{\n  \"$schema\": \"https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Read\",\n      \"tier\": \"allow\"\n    }\n  ]\n}\n"
+        "$DIR0/output.json": "{\n  \"$schema\": \"https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Read\",\n      \"tier\": \"allow\"\n    }\n  ]\n}\n"
       }
     },
     {
@@ -293,7 +293,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Read",
@@ -316,7 +316,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Read",
@@ -349,7 +349,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Bash",
@@ -398,7 +398,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Read",
@@ -431,7 +431,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "rules": [
             {
               "tool": "Read",
@@ -465,7 +465,7 @@
         "exit": 0
       },
       "expectFiles": {
-        "$DIR0/out.json": "{\n  \"$schema\": \"https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Read\",\n      \"tier\": \"allow\"\n    }\n  ]\n}\n"
+        "$DIR0/out.json": "{\n  \"$schema\": \"https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Read\",\n      \"tier\": \"allow\"\n    }\n  ]\n}\n"
       }
     },
     {
@@ -484,7 +484,7 @@
         "exit": 0
       },
       "expectFiles": {
-        "$DIR2/.agents/permissions.json": "{\n  \"$schema\": \"https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Read\",\n      \"tier\": \"allow\"\n    }\n  ]\n}\n"
+        "$DIR2/.agents/permissions.json": "{\n  \"$schema\": \"https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json\",\n  \"rules\": [\n    {\n      \"tool\": \"Read\",\n      \"tier\": \"allow\"\n    }\n  ]\n}\n"
       }
     },
     {
@@ -638,7 +638,7 @@
       "expect": {
         "exit": 0,
         "stdoutJson": {
-          "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+          "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
           "defaultMode": "autonomous",
           "rules": [
             {
@@ -1306,7 +1306,7 @@
         "PI_CODING_AGENT_DIR": "$DIR1"
       },
       "files": {
-        "$DIR0/.agents/permissions.json": "{\n  \"$schema\": \"https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json\",\n  \"defaultMode\": \"standard\"\n}\n"
+        "$DIR0/.agents/permissions.json": "{\n  \"$schema\": \"https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json\",\n  \"defaultMode\": \"standard\"\n}\n"
       },
       "expect": {
         "exit": 0,

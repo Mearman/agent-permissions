@@ -12,7 +12,7 @@ Create `.agents/permissions.json` in your project root:
 
 ```json
 {
-  "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json",
+  "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json",
   "defaultMode": "standard",
   "rules": [
     { "tool": "Bash", "pattern": "sudo:*", "tier": "deny" },
@@ -190,9 +190,11 @@ To explicitly reference the schema:
 
 ```json
 {
-  "$schema": "https://github.com/ExaDev/agent-permissions/releases/latest/download/agent-permissions.schema.json"
+  "$schema": "https://raw.githubusercontent.com/ExaDev/agent-permissions/main/agent-permissions.schema.json"
 }
 ```
+
+Or pin a specific release tag (for example `https://raw.githubusercontent.com/ExaDev/agent-permissions/v7.1.1/agent-permissions.schema.json`).
 
 Or reference locally:
 
