@@ -1,4 +1,4 @@
-# agent-perms
+# Agent Permission Policy
 
 [![GitHub](https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white)](https://github.com/ExaDev/agent-permissions) [![npm](https://img.shields.io/badge/npm-CB3837?logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-perms) [![Release](https://img.shields.io/github/v/release/ExaDev/agent-permissions)](https://github.com/ExaDev/agent-permissions/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/ExaDev/agent-permissions/ci.yml?branch=main)](https://github.com/ExaDev/agent-permissions/actions)
 
