@@ -1,3 +1,13 @@
+## [7.2.1](https://github.com/ExaDev/agent-permissions/compare/v7.2.0...v7.2.1) (2026-12-17)
+
+### Documentation
+
+* rename README title to Agent Permission Policy ([304dda8](https://github.com/ExaDev/agent-permissions/commit/304dda85da59e30de3e350465e56ba673efab8db))
+
+### Build
+
+* **deps:** bump serde_json from 1.0.154 to 1.0.157 in /rust ([d520004](https://github.com/ExaDev/agent-permissions/commit/d5200047a9fa44ab7044f03a6bf5dd7f3065c6d5))
+
 ## [7.2.0](https://github.com/ExaDev/agent-permissions/compare/v7.1.3...v7.2.0) (2026-12-16)
 
 ### Features
