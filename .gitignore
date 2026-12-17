@@ -1,12 +1,7 @@
-node_modules/
 dist/
+rust/target/
 target/
 __pycache__/
-*.tsbuildinfo
-
-# Build tooling caches
-.eslintcache
-.turbo/
 
 # Local agent state (test fixtures use tmp dirs); the committed team policy is the one exception
 .agents/*

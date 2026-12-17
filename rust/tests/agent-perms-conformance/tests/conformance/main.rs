@@ -8,6 +8,7 @@
 //! refused. It executes no case: a case is skipped here for want of a native implementation to run it against.
 
 mod keywords;
+mod runner;
 mod schema;
 mod selection;
 
@@ -446,16 +447,27 @@ fn main() -> ExitCode {
             file.skip_ids.len()
         );
     }
-    for failure in &failures {
+    if !failures.is_empty() {
+        for failure in &failures {
+            eprintln!("FAIL {failure}");
+        }
+        return ExitCode::FAILURE;
+    }
+
+    let names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
+    let stats = runner::run_all_cases(&root, &names);
+    for failure in &stats.failures {
         eprintln!("FAIL {failure}");
     }
-    if failures.is_empty() {
-        println!(
-            "checked {} files: {} cases, 0 executed, {skipped_marked} skipped because they are marked for rust, {} skipped because there is no native implementation to run them against",
-            files.len(),
-            total,
-            total - skipped_marked
-        );
+    println!(
+        "checked {} files: {} cases, {} executed, {} skipped, {} failed ({skipped_marked} marked skipped)",
+        files.len(),
+        total,
+        stats.executed,
+        stats.skipped,
+        stats.failures.len()
+    );
+    if stats.failures.is_empty() && stats.skipped == 0 && stats.executed == total {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE

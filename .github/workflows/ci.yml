@@ -8,7 +8,6 @@ on:
     branches:
       - main
 
-# A new push to a PR supersedes that PR's in-flight run; a push to main never cancels, because the release job makes mid-run decisions a cancel would truncate.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -17,53 +16,17 @@ permissions:
   contents: read
 
 jobs:
-  lint-commits:
-    name: Lint commits
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          task: lint-commits
-          command: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
-
-  audit:
-    name: Audit
+  actionlint:
+    name: Lint workflow YAML
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # Fails on any high-severity advisory. Fixing one is a decision for a person or Dependabot: an override that clears it is a pull request to write and review, not something the pipeline opens itself.
-      - uses: ./.github/actions/setup
-        with:
-          task: audit
-          command: pnpm audit --audit-level high
-
-  check:
-    name: Check
-    needs: audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      # Workflow YAML linting: two shell/YAML-level bugs in these workflows were found by actionlint run by hand during a CI debugging session; nothing in CI checked them until now.
       - name: Lint workflow YAML (actionlint)
         run: |
-          # The release archive is checked against a SHA-256 fixed here, so neither the download script nor the release asset can change under this job. Move VERSION and SHA256 together.
           VERSION="1.7.7"
           SHA256="023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
           ARCHIVE="actionlint_${VERSION}_linux_amd64.tar.gz"
@@ -72,66 +35,89 @@ jobs:
           tar -xzf "$ARCHIVE" actionlint
           ./actionlint -color
 
-      - uses: ./.github/actions/setup
-        with:
-          task: check
-          command: pnpm check
-
-      # `pnpm check` builds inside _check, so a stale committed schema (a src/schema.ts edit committed without a rebuild) shows up as a diff here rather than shipping silently. Dependencies are already installed by the composite above, so the remaining gates are plain steps.
-      - name: Committed JSON Schema is fresh
-        run: git diff --exit-code agent-permissions.schema.json
-
-      - name: knip
-        run: pnpm exec knip
-
-      - name: Package checks (publint, attw, dist smoke)
-        run: pnpm pkgcheck
-
-  test:
-    name: Test — Node ${{ matrix.node-version }}
-    needs: audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    strategy:
-      matrix:
-        include:
-          # The LTS floor runs the plain suite; the newest release runs the coverage-gated variant, so the 80% thresholds are enforced in CI and not only when someone remembers locally.
-          - node-version: 24
-            command: pnpm test
-          - node-version: 26
-            command: pnpm test:coverage
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          task: test-node-${{ matrix.node-version }}
-          command: ${{ matrix.command }}
-          node-version: "${{ matrix.node-version }}"
-
-  # The Rust workspace under rust/ is built and tested by cargo, not pnpm, so this job needs no pnpm install. The toolchain is whatever rust/rust-toolchain.toml pins, so that file stays the one place that names a version, and every cargo command runs against the committed Cargo.lock. The commands live in scripts/rust-checks.sh so the pre-push hook runs the same ones.
   rust:
     name: Rust
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Install the pinned toolchain
+
+      - name: Install the pinned toolchain and wasm32 target
         working-directory: rust
-        run: rustup toolchain install
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: rust
-      - name: Guards, their tests, format, clippy (warnings denied) and tests
-        run: sh scripts/rust-checks.sh
 
-  # The deny check (bans, licences and sources) fails on any crate not allowlisted in rust/deny.toml, on a licence outside its list and on a source outside crates.io and the trilean repository. Advisories are left out on purpose: the database changes without any change here, so a required check that read it would turn every open pull request red at once; .github/workflows/advisories.yml runs them on a schedule and when the lock file changes. The job name contains cargo-deny on purpose: it is how a check on main's head is recognised as the one enforcing the allowlist. The tool is pinned to an exact release and installed as a prebuilt binary, so a new cargo-deny cannot change what passes without a change here. It runs from rust/ so the pinned toolchain resolves the graph, against the committed Cargo.lock.
+      - name: Format, clippy, bins, tests, wasm32 check, and xtask guards
+        working-directory: rust
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+          cargo build --locked --bins
+          cargo test --locked --workspace --all-features
+          cargo test --locked --doc --workspace --all-features
+          cargo check --locked --target wasm32-unknown-unknown -p agent-perms-core -p agent-perms-wasm
+          cargo run --locked -p xtask -- schema --check
+          cargo run --locked -p xtask -- hygiene
+          cargo run --locked -p xtask -- ci-guards
+
+  wasm-npm:
+    name: Isomorphic WASM npm package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned toolchain and wasm32 target
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: rust
+
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: wasm-bindgen-cli@0.2.129
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+
+      - name: Build isomorphic npm package via xtask
+        working-directory: rust
+        run: cargo run --locked -p xtask -- npm build
+
+      - name: Verify package exports, types, and Node ESM runtime
+        run: |
+          npx --yes publint --strict dist/npm/agent-perms
+          npx --yes @arethetypeswrong/cli --pack dist/npm/agent-perms --profile esm-only
+          node --input-type=module <<'EOF'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          import { canonicalSchemaUrl, validate, evaluate, explain, compile, convert, ConvertError, UnsupportedCapabilityError } from "./dist/npm/agent-perms/dist/index.js";
+          const schema = JSON.parse(readFileSync("./dist/npm/agent-perms/agent-permissions.schema.json", "utf8"));
+          assert.equal(schema.$id, canonicalSchemaUrl());
+          const policy = { defaultMode: "standard", rules: [{ tool: "Bash", pattern: "rm:*", tier: "deny" }] };
+          assert.equal(validate(policy).valid, true);
+          assert.equal(evaluate(policy, "Bash", "rm -rf /tmp/x"), "deny");
+          assert.equal(explain(policy, "Bash", "rm -rf /tmp/x").decision, "deny");
+          const compiled = compile(policy);
+          assert.equal(compiled.evaluate("Bash", "rm -rf /"), "deny");
+          assert.throws(() => convert("canonical", "claude-code", { rules: [{ notTool: "Bash" }] }), ConvertError);
+          assert.throws(() => convert("canonical", "omp", { rules: [{ tool: "Write", pattern: "./x", tier: "deny" }] }), UnsupportedCapabilityError);
+          EOF
+
   cargo-deny:
     name: cargo-deny
     runs-on: ubuntu-latest
@@ -140,25 +126,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
       - name: Install the pinned toolchain
         working-directory: rust
         run: rustup toolchain install
+
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: cargo-deny@0.20.2
-      - name: Check the dependency allowlist
-        run: sh scripts/rust.sh deny
-      # cargo-deny cannot fail on an allowed crate nothing uses, so the allowlist is compared with the graph cargo-deny itself reports, separately.
-      - name: Check the allowlist lists exactly the dependency graph
-        run: python3 -I scripts/check-deny-allowlist.py
-      - name: Test that check against a platform-gated crate
-        run: python3 -I scripts/test_check_deny_allowlist.py
+          tool: cargo-deny@0.22.3
 
-  # The single stable target for branch protection: it aggregates every job that runs on a pull request, so the required check never needs updating when a job is added, renamed or split. It runs even when a needed job fails or is cancelled, because a skipped aggregate would read as passing. A needed job that finishes as skipped counts as passing, whether it is skipped by its own condition (lint-commits outside pull requests) or because a job it needs did not succeed; in the second case the aggregate still fails, because that upstream job is itself needed here and did not succeed. Jobs that run only on a push are not needed, and a test holds that to the exact conditions it recognises.
+      - name: Check dependency bans, licenses, and sources
+        working-directory: rust
+        run: cargo deny --locked check bans licenses sources
+
   required-checks:
     name: Required Checks
     if: always()
-    needs: [lint-commits, audit, check, test, rust, cargo-deny]
+    needs: [actionlint, rust, wasm-npm, cargo-deny]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -175,147 +159,3 @@ jobs:
                 ;;
             esac
           done
-
-  release:
-    name: Release
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [check, test]
-    runs-on: ubuntu-latest
-    # Serialises release runs: two pushes landing close together otherwise race two semantic-release runs against the same next version, changelog commit, and npm publish. Never cancel mid-release — an interrupted cascade leaves published packages without their dependents' bumps.
-    concurrency:
-      group: release
-      cancel-in-progress: false
-    timeout-minutes: 25
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-      id-token: write
-    outputs:
-      released: ${{ steps.detect-release.outputs.released }}
-      tag: ${{ steps.detect-release.outputs.tag }}
-    steps:
-      # Checked out over SSH with a write deploy key, which the main ruleset lets bypass: semantic-release pushes the changelog and version commit and the tag straight to main, and the workflow token cannot. The GitHub release itself is made through the API with the workflow token. See CONTRIBUTING.md.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
-
-      - uses: ./.github/actions/setup
-        with:
-          task: build
-          command: pnpm build
-
-      - name: Release
-        id: detect-release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HUSKY: "0"
-        run: |
-          pnpm exec semantic-release 2>&1 | tee release-output.txt
-          EXIT_CODE=${PIPESTATUS[0]}
-          if grep -q "Published release" release-output.txt; then
-            echo "released=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "released=false" >> "$GITHUB_OUTPUT"
-          fi
-          # || true because the runner's default bash -e kills the script on a failing command substitution, and a no-release re-run legitimately has no tag line to find -- the step's exit must remain semantic-release's own.
-          TAG=$(grep -oP 'Created tag \Kv[0-9]+\.[0-9]+\.[0-9]+' release-output.txt || true)
-          if [ -n "$TAG" ]; then
-            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          fi
-          exit "$EXIT_CODE"
-
-      - name: Upload schema to release
-        if: steps.detect-release.outputs.released == 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG=$(grep -oP 'Created tag \Kv[0-9]+\.[0-9]+\.[0-9]+' release-output.txt)
-          if [ -n "$TAG" ]; then
-            gh release upload "$TAG" agent-permissions.schema.json --clobber
-            EXISTING=$(gh release view "$TAG" --json body --jq '.body')
-            SCHEMA_URL="https://github.com/ExaDev/agent-permissions/releases/download/${TAG}/agent-permissions.schema.json"
-            {
-              echo "$EXISTING"
-              echo ""
-              echo "---"
-              echo ""
-              echo "**Schema:** [${TAG}/agent-permissions.schema.json](${SCHEMA_URL})"
-            } > /tmp/release-body.md
-            gh release edit "$TAG" --notes-file /tmp/release-body.md
-          fi
-
-  publish-npm-aliases:
-    name: Publish npm alias — ${{ matrix.name }}
-    runs-on: ubuntu-latest
-    needs: release
-    if: needs.release.outputs.released == 'true'
-    timeout-minutes: 15
-    strategy:
-      matrix:
-        include:
-          - name: agents-permissions
-          - name: agents-spec
-          - name: agent-permissions-policy
-          - name: permissions-mcp
-          - name: permission-mcp
-    permissions:
-      id-token: write
-    steps:
-      # The release tag, not main: a push landing between the release job finishing and this job starting would otherwise build newer source and publish it under the just-tagged version.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.release.outputs.tag }}
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          task: build
-          command: pnpm build
-
-      - name: Publish
-        run: |
-          npm pkg set name=${{ matrix.name }}
-          # Idempotent re-runs: if this alias version already exists in the registry (a partially-failed prior run), skip rather than collide.
-          VERSION=$(node -p "require('./package.json').version")
-          if npm view "${{ matrix.name }}@${VERSION}" version >/dev/null 2>&1; then
-            echo "${{ matrix.name }}@${VERSION} already published; skipping."
-            exit 0
-          fi
-          pnpm publish --access public --no-git-checks --provenance
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  publish-github-packages:
-    name: Publish to GitHub Packages — @exadev/agent-perms
-    runs-on: ubuntu-latest
-    needs: release
-    if: needs.release.outputs.released == 'true'
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.release.outputs.tag }}
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        with:
-          task: build
-          command: pnpm build
-          registry-url: https://npm.pkg.github.com
-
-      - name: Publish
-        run: |
-          npm pkg set name=@exadev/agent-perms
-          VERSION=$(node -p "require('./package.json').version")
-          if npm view "@exadev/agent-perms@${VERSION}" version >/dev/null 2>&1; then
-            echo "@exadev/agent-perms@${VERSION} already published; skipping."
-            exit 0
-          fi
-          pnpm publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

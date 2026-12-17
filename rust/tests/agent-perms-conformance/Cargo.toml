@@ -9,6 +9,10 @@ repository.workspace = true
 publish = false
 
 [dev-dependencies]
+agent-perms-cli.workspace = true
+agent-perms-core.workspace = true
+agent-perms-fs.workspace = true
+agent-perms-mcp.workspace = true
 serde_json.workspace = true
 
 [[test]]

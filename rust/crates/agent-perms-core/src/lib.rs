@@ -5,6 +5,20 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![deny(missing_docs)]
 
+pub mod api;
+pub mod compat;
+pub mod confine;
+pub mod evaluate;
+pub mod predicate;
+pub mod profiles;
+pub mod prompt_tool;
+pub mod remote;
+pub mod replay;
+pub mod schema;
+pub mod shell;
+
+pub use schema::PermissionMode;
+
 use std::collections::BTreeMap;
 use std::convert::Infallible;
 
@@ -31,41 +45,6 @@ pub enum PermissionBehavior {
     Deny,
     /// Require interactive user confirmation.
     Ask,
-}
-
-/// Permission mode supported by `agent-permissions.schema.json`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum PermissionMode {
-    /// Standard interactive approval mode.
-    #[serde(rename = "standard")]
-    Standard,
-    /// Auto-approve unless blocked by deny/ask rules.
-    #[serde(rename = "autonomous")]
-    Autonomous,
-    /// Prompt on all tool operations.
-    #[serde(rename = "restricted")]
-    Restricted,
-    /// Permit read-only operations only.
-    #[serde(rename = "readonly")]
-    Readonly,
-    /// Claude Code plan-only mode.
-    #[serde(rename = "plan")]
-    Plan,
-    /// Claude Code auto-approve mode.
-    #[serde(rename = "dontAsk")]
-    DontAsk,
-    /// Claude Code auto-accept edits mode.
-    #[serde(rename = "acceptEdits")]
-    AcceptEdits,
-    /// Claude Code bypass permissions mode.
-    #[serde(rename = "bypassPermissions")]
-    BypassPermissions,
-    /// Claude Code default mode.
-    #[serde(rename = "default")]
-    Default,
-    /// Auto permission mode.
-    #[serde(rename = "auto")]
-    Auto,
 }
 
 /// Duration/scope of a permission grant matching `agent-session.schema.json`.
@@ -435,6 +414,7 @@ pub fn evaluate_when_predicate(predicate: &Value, context: &Value) -> Result<Tru
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod tests {
     use super::*;
 
